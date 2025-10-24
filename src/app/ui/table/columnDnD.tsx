@@ -1,8 +1,6 @@
 import React, { CSSProperties, useMemo } from 'react'
 import { useRouter } from 'next/navigation';
-import ReactDOM from 'react-dom/client'
-
-// import './index.css'
+import { FaSortUp, FaSortDown, FaSort } from "react-icons/fa";
 
 import {
   Cell,
@@ -10,9 +8,9 @@ import {
   Header,
   flexRender,
   getCoreRowModel,
+    getSortedRowModel,
   useReactTable,
-  ColumnResizeMode,
-    ColumnResizeDirection,
+  SortingState,
 } from '@tanstack/react-table'
 
 // needed for table body level scope DnD setup
@@ -41,6 +39,7 @@ type List = {
   qaId: number;
   question: string;
   answer: string;
+   date : Date
 };
 
 type Page = {
@@ -50,10 +49,8 @@ type Page = {
 
 const DraggableTableHeader = ({
   header,
-  table
 }: {
   header: Header<List, unknown>,
-  table: any
 }) => {
   const { attributes, isDragging, listeners, setNodeRef, transform } =
     useSortable({
@@ -74,31 +71,67 @@ const DraggableTableHeader = ({
     <th key={header.id} colSpan={header.colSpan} ref={setNodeRef} style={style} >
       {header.isPlaceholder
         ? null
-        : flexRender(header.column.columnDef.header, header.getContext())}
+        : <div
+        className='flex'
+        onDoubleClick={() => header.column.resetSize()}
+        ><div
+                                className={`
+                                  ${header.column.getCanSort()
+                                    ? 'cursor-pointer select-none'
+                                    : ''} flex items-center justify-center
+                                `}
+                                onClick={header.column.getToggleSortingHandler()}
+                                title={
+                                  header.column.getCanSort()
+                                    ? header.column.getNextSortingOrder() === 'asc'
+                                      ? 'Sort ascending'
+                                      : header.column.getNextSortingOrder() === 'desc'
+                                        ? 'Sort descending'
+                                        : 'Clear sort'
+                                    : undefined
+                                }
+                              >
+                                {flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext()
+                                )}
+                                {
+                        {
+                          asc: <FaSortUp />,
+                          desc: <FaSortDown />,
+                        }[header.column.getIsSorted() as string]
+                      }
+                {header.column.getCanSort() && !header.column.getIsSorted() ? (
+                <FaSort />
+                ) : null}
+                                {/* {{
+                                  asc: ' 🔼',
+                                  desc: ' 🔽',
+                                }[header.column.getIsSorted() as string] ?? null} */}
+                              </div>
+                              <div className='w-full' {...attributes} {...listeners}>
+
+                              </div>
         <div
                         {...{
-                          onDoubleClick: () => header.column.resetSize(),
                           onMouseDown: header.getResizeHandler(),
                           onTouchStart: header.getResizeHandler(),
-                          className: `resizer ${
+                          className: `resizer flex items-center justify-center ${
                             'ltr'
                           } ${
                             header.column.getIsResizing() ? 'isResizing' : ''
-                          }`,
-                          style: {
-                            transform:
-                              header.column.getIsResizing()
-                                ? `translateX(${
-                                    (table.getState().columnSizingInfo
-                                      .deltaOffset ?? 0)
-                                  }px)`
-                                : '',
-                          },
+                          }
+                          ${header.column.getCanSort()
+                            ? 'cursor-pointer select-none'
+                            : ''}
+                          `,
                         }}
                       />
-      <button {...attributes} {...listeners}>
+                      
+      {/* <button {...attributes} {...listeners}>
         🟰
-      </button>
+      </button> */}
+      </div>}
     </th>
   )
 }
@@ -127,21 +160,30 @@ const DragAlongCell = ({ cell }: { cell: Cell<List, unknown> }) => {
 
 export default function ColumnDnD({ list }: { list?: Page[] }) {
   const columns = React.useMemo<ColumnDef<List>[]>(
-    () => [
+    () =>  [
        {
         accessorKey: 'qaId',
         header: 'NO.',
         id: 'qaId',
+        enableSorting : true
       },
       {
         accessorKey: 'question',
         header: '데이터',
         id: 'question',
+        enableSorting : false
       },
       {
         accessorKey: 'answer',
         header: '응답',
         id: 'answer',
+        enableSorting : false
+      },
+        {
+        accessorKey: 'date',
+        header: '일자',
+        id: 'date',
+        enableSorting : true
       },
     ],
     []
@@ -157,7 +199,7 @@ export default function ColumnDnD({ list }: { list?: Page[] }) {
   const [columnOrder, setColumnOrder] = React.useState<string[]>(() =>
     columns.map(c => c.id!)
   )
-
+const [sorting, setSorting] = React.useState<SortingState>([])
 //   const rerender = () => setData(() => makeData(20))
 
 const [columnSizing, setColumnSizing] = React.useState<Record<string, number>>(() => {
@@ -174,9 +216,12 @@ const [columnSizing, setColumnSizing] = React.useState<Record<string, number>>((
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    onSortingChange: setSorting,
     state: {
       columnOrder,
       columnSizing,
+      sorting
     },
     onColumnOrderChange: setColumnOrder,
 
@@ -234,7 +279,7 @@ const [columnSizing, setColumnSizing] = React.useState<Record<string, number>>((
                   strategy={horizontalListSortingStrategy}
                 >
                   {headerGroup.headers.map(header => (
-                    <DraggableTableHeader key={header.id} header={header} table={table} />
+                    <DraggableTableHeader key={header.id} header={header} />
                   ))}
                 </SortableContext>
               </tr>

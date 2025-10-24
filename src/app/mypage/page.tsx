@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ColumnDnD from '../ui/table/columnDnD';
 import Resizing from '../ui/table/resizing';
+import { Sorting } from '../ui/table/sorting';
 
 export default function MyPage() {
   const { data: mockDatas, fetchNextPage } = useMypageInfiniteQuery();
@@ -28,6 +29,7 @@ export default function MyPage() {
   return (
         <>
       <ColumnDnD list={mockDatas.pages} />
+      {/* <Sorting list={mockDatas.pages} /> */}
       {/* <Resizing list={mockDatas.pages}/> */}
       <div ref={ref} style={{ height: '20px' }}>
         제가 보인다면 무한스크롤이 동작할 거예요.
